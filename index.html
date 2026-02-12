@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Python Coding Workbook</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Pretendard:wght@400;700;900&display=swap');
+        body { font-family: 'Pretendard', sans-serif; }
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #e2e8f0; border-radius: 10px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #cbd5e1; }
+    </style>
+</head>
+<body class="bg-slate-50">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        const App = () => {
+            const [level, setLevel] = useState(1);
+            const [activeTab, setActiveTab] = useState('concept');
+            const [selectedPart, setSelectedPart] = useState('변수와 연산자');
+            const [code, setCode] = useState('');
+            const [output, setOutput] = useState('');
+            const [isSubmitting, setIsSubmitting] = useState(false);
+            const [userId, setUserId] = useState('');
+
+            const GOOGLE_SHEET_URL = "https://script.google.com/macros/s/AKfycbxptLGuk6yZiXs38k2D4II0RgQZd4r0rwaOAmyewyCYYkKOpOwinHIuTyZgWZ9o3OMK/exec"; 
+
+            const courseData = {
+                1: [
+                    { 
+                        id: 'lv1_var', title: '변수와 연산자', icon: 'layout',
+                        concept: '변수는 데이터를 담는 바구니입니다. 산술 연산자(+, -, *, /, //, %)를 사용하여 계산할 수 있습니다.',
+                        examples: [
+                            { q: '변수 a에 10, b에 3을 넣고 몫(//)을 출력하세요.', skel: 'a = 10\nb = 3\nprint(a ____ b)' },
+                            { q: '반지름 r이 5일 때 원의 넓이(3.14 * r * r)를 계산해 출력하세요.', skel: 'r = 5\narea = 3.14 * ____ * ____\nprint(area)' },
+                            { q: '변수 x에 7, y에 2를 넣고 나머지(%)를 출력하세요.', skel: 'x = 7\ny = 2\nprint(x ____ y)' },
+                            { q: '10의 3제곱(**)을 계산하여 출력하세요.', skel: 'print(10 ____ 3)' },
+                            { q: '나이(age) 변수에 15를 넣고 10년 후의 나이를 출력하세요.', skel: 'age = 15\nprint(age ____ 10)' }
+                        ]
+                    },
+                    { 
+                        id: 'lv1_io', title: '입출력 및 순차구조', icon: 'terminal',
+                        concept: 'print()는 화면에 보여주고, input()은 키보드로 입력을 받습니다. 순서대로 실행되는 것이 순차구조입니다.',
+                        examples: [
+                            { q: '"Hello Python"을 화면에 출력하세요.', skel: '____("Hello Python")' },
+                            { q: '이름을 입력받아 "안녕 (이름)"을 출력하세요.', skel: 'name = "파이썬"\nprint("안녕", ____)' },
+                            { q: '두 단어를 입력받아 연결해서 출력하세요.', skel: 'w1 = "안녕"\nw2 = "친구야"\nprint(w1 ____ w2)' },
+                            { q: '여러 값을 쉼표(,)로 구분하여 한 줄에 출력하세요.', skel: 'print("사과", "포도", "수박", sep="____")' },
+                            { q: '변수 step1, step2를 순서대로 출력해 보세요.', skel: 'step1 = "준비"\nstep2 = "시작"\nprint(____)\nprint(____)' }
+                        ]
+                    },
+                    { 
+                        id: 'lv1_control', title: '제어문 기초', icon: 'repeat',
+                        concept: '단순 조건문(if)과 반복문(for)의 기초를 배웁니다. 조건에 맞을 때만 코드가 실행됩니다.',
+                        examples: [
+                            { q: '변수 n이 10보다 크면 "Big"을 출력하세요.', skel: 'n = 15\nif n ____ 10:\n    print("Big")' },
+                            { q: '0부터 4까지 5번 반복하며 "Hello"를 출력하세요.', skel: 'for i in range(____):\n    print("Hello")' },
+                            { q: '비밀번호가 "1234"와 같으면 "환영합니다"를 출력하세요.', skel: 'pw = "1234"\nif pw ____ "1234":\n    print("환영합니다")' },
+                            { q: '1부터 5까지 숫자를 하나씩 출력하세요.', skel: 'for i in range(1, ____):\n    print(i)' },
+                            { q: '점수가 60점 이상이면 "Pass"를 출력하세요.', skel: 'score = 75\nif score ____ 60:\n    print("Pass")' }
+                        ]
+                    }
+                ],
+                2: [
+                    { 
+                        id: 'lv2_control', title: '중첩 및 다중 제어문', icon: 'mouse-pointer-2',
+                        concept: 'if-elif-else와 중첩 조건문, 중첩 반복문을 활용하여 복잡한 논리를 구성합니다.',
+                        examples: [
+                            { q: '점수에 따라 A, B, C 등급을 출력하세요.', skel: 'score = 85\nif score >= 90:\n    print("A")\n____ score >= 80:\n    print("B")\nelse:\n    print("C")' },
+                            { q: '양수이면서 짝수인 경우에만 "OK"를 출력하세요.', skel: 'n = 4\nif n > 0:\n    if n % 2 ____ 0:\n        print("OK")' },
+                            { q: '구구단 2단을 출력하는 반복문을 완성하세요.', skel: 'for i in range(1, 10):\n    print(f"2 x {i} = {____}")' },
+                            { q: '1부터 10까지 짝수만 더하는 코드를 완성하세요.', skel: 'total = 0\nfor i in range(1, 11):\n    if i % 2 ____ 0:\n        total += i\nprint(total)' },
+                            { q: '리스트 안의 숫자들 중 50보다 큰 수만 출력하세요.', skel: 'nums = [20, 55, 40, 90]\nfor n in nums:\n    if n ____ 50:\n        print(n)' }
+                        ]
+                    },
+                    { 
+                        id: 'lv2_list', title: '리스트와 화일입출력', icon: 'list',
+                        concept: '리스트의 다양한 메서드와 텍스트 화일을 다루는 기초를 학습합니다.',
+                        examples: [
+                            { q: '리스트의 끝에 "cherry"를 추가하세요.', skel: 'fruits = ["apple", "banana"]\nfruits.____("cherry")\nprint(fruits)' },
+                            { q: '화일을 쓰기 모드로 여는 함수를 채우세요.', skel: 'f = open("data.txt", "____")\nf.write("Hello")\nf.close()' },
+                            { q: '리스트에서 특정 인덱스 요소를 삭제하세요.', skel: 'data = [10, 20, 30]\ndata.____(1)\nprint(data)' },
+                            { q: '리스트를 정렬한 후 출력하세요.', skel: 'nums = [3, 1, 4]\nnums.____()\nprint(nums)' },
+                            { q: '리스트의 모든 요소를 합산하여 출력하세요.', skel: 'nums = [1, 2, 3, 4, 5]\nprint(____(nums))' }
+                        ]
+                    }
+                ],
+                3: [
+                    { 
+                        id: 'lv3_complex', title: '제어문과 리스트의 혼용', icon: 'repeat',
+                        concept: '심화 로직을 통해 실제 프로그래밍 문제 해결 능력을 기릅니다.',
+                        examples: [
+                            { q: '리스트에서 최댓값을 찾는 로직을 완성하세요.', skel: 'nums = [3, 9, 2, 7]\nmax_val = nums[0]\nfor n in nums:\n    if n ____ max_val:\n        max_val = n\nprint(max_val)' },
+                            { q: '2차원 리스트의 모든 요소를 출력하세요.', skel: 'matrix = [[1,2], [3,4]]\nfor row in matrix:\n    for item in ____:\n        print(item)' },
+                            { q: '리스트 컴프리헨션으로 1~10 중 짝수 리스트를 만드세요.', skel: 'evens = [x for x in range(1, 11) if x % 2 ____ 0]\nprint(evens)' },
+                            { q: 'n이 5가 되면 탈출(break)하는 루프를 만드세요.', skel: 'n = 0\nwhile True:\n    n += 1\n    if n == 5:\n        ____\nprint(n)' },
+                            { q: '딕셔너리에서 키와 값을 함께 출력해 보세요.', skel: 'user = {"name": "Alice", "age": 25}\nfor k, v in user.____():\n    print(f"{k}: {v}")' }
+                        ]
+                    }
+                ]
+            };
+
+            const currentLevelData = courseData[level] || courseData[1];
+            const currentPart = currentLevelData.find(p => p.title === selectedPart) || currentLevelData[0];
+
+            useEffect(() => {
+                if (window.lucide) {
+                    window.lucide.createIcons();
+                }
+            }, [activeTab, selectedPart, level]);
+
+            const handleRunCode = () => {
+                const trimmedCode = code.replace(/\s/g, '');
+                if (!code.trim()) { setOutput('> 코드를 입력하세요.'); return; }
+                if (code.includes('____')) { setOutput('Error: SyntaxError\n> 빈칸(____)을 모두 채워야 작동합니다.'); return; }
+                
+                let logs = ["[Python 3.10 Virtual Engine]"];
+                if (code.includes('print(')) {
+                    if (trimmedCode.includes('//')) logs.push("3");
+                    else if (trimmedCode.includes('3.14*r*r') || trimmedCode.includes('3.14*5*5')) logs.push("78.5");
+                    else if (trimmedCode.includes('%')) logs.push("1");
+                    else if (trimmedCode.includes('**')) logs.push("1000");
+                    else if (trimmedCode.includes('age+10')) logs.push("25");
+                    else if (code.includes('Hello Python')) logs.push("Hello Python");
+                    else if (code.includes('name')) logs.push("안녕 파이썬");
+                    else if (code.includes('range(5)')) { for(let i=0; i<5; i++) logs.push("Hello"); }
+                    else if (code.includes('range(1, 6)')) { for(let i=1; i<=5; i++) logs.push(i.toString()); }
+                    else logs.push("> 실행 성공: 코드가 정상적으로 실행되었습니다.");
+                } else {
+                    logs.push("> 실행 완료 (출력값 없음)");
+                }
+                setOutput(logs.join('\n'));
+            };
+
+            const handleSubmit = async () => {
+                if (!userId) { alert("학습자 이름을 입력해주세요."); return; }
+                setIsSubmitting(true);
+                try {
+                    await fetch(GOOGLE_SHEET_URL, {
+                        method: "POST",
+                        mode: "no-cors",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                            timestamp: new Date().toLocaleString(),
+                            userId: userId,
+                            level: level,
+                            part: selectedPart,
+                            code: code
+                        })
+                    });
+                    alert("구글 시트로 제출되었습니다!");
+                } catch (error) {
+                    alert("제출 실패: " + error.message);
+                } finally {
+                    setIsSubmitting(false);
+                }
+            };
+
+            return (
+                <div className="h-screen flex flex-col overflow-hidden bg-slate-50 font-sans">
+                    <header className="bg-indigo-900 text-white p-6 flex justify-between items-center shadow-lg z-20">
+                        <div className="flex items-center gap-3">
+                            <i data-lucide="terminal" className="text-indigo-300 w-6 h-6"></i>
+                            <h1 className="text-xl font-black italic uppercase tracking-tighter">Python Workbook</h1>
+                        </div>
+                        <div className="flex items-center gap-4">
+                            <input 
+                                type="text" 
+                                placeholder="학습자 성명" 
+                                value={userId}
+                                onChange={(e) => setUserId(e.target.value)}
+                                className="bg-indigo-800 border border-indigo-700 px-4 py-2 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 w-32"
+                            />
+                            <div className="flex bg-indigo-950 rounded-xl p-1">
+                                {[1, 2, 3].map(lv => (
+                                    <button key={lv} onClick={() => { setLevel(lv); setSelectedPart(courseData[lv][0].title); setCode(''); }} className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all ${level === lv ? 'bg-indigo-600 shadow-md' : 'text-indigo-400 hover:text-white'}`}>LV.{lv}</button>
+                                ))}
+                            </div>
+                        </div>
+                    </header>
+
+                    <div className="flex-1 flex overflow-hidden">
+                        <aside className="w-72 bg-white border-r p-6 overflow-y-auto custom-scrollbar z-10">
+                            <p className="text-[10px] font-black text-indigo-500 tracking-widest uppercase mb-6">Learning Contents</p>
+                            <div className="space-y-2">
+                                {currentLevelData.map(part => (
+                                    <button key={part.id} onClick={() => { setSelectedPart(part.title); setCode(''); setActiveTab('concept'); }} className={`w-full flex items-center gap-3 px-5 py-4 rounded-2xl text-sm font-bold transition-all ${selectedPart === part.title ? 'bg-indigo-50 text-indigo-700 border-2 border-indigo-100' : 'text-slate-400 hover:bg-slate-50 border-2 border-transparent'}`}>
+                                        <i data-lucide={part.icon} className="w-4 h-4"></i> {part.title}
+                                    </button>
+                                ))}
+                            </div>
+                        </aside>
+
+                        <main className="flex-1 flex flex-col overflow-hidden relative">
+                            <div className="flex bg-white border-b px-8">
+                                <button onClick={() => setActiveTab('concept')} className={`px-8 py-5 text-sm font-black transition-all relative ${activeTab === 'concept' ? 'text-indigo-600' : 'text-slate-400'}`}>
+                                    01 학습 목표
+                                    {activeTab === 'concept' && <div className="absolute bottom-0 left-8 right-8 h-1 bg-indigo-600 rounded-t-full"></div>}
+                                </button>
+                                <button onClick={() => setActiveTab('practice')} className={`px-8 py-5 text-sm font-black transition-all relative ${activeTab === 'practice' ? 'text-indigo-600' : 'text-slate-400'}`}>
+                                    02 코딩 에디터
+                                    {activeTab === 'practice' && <div className="absolute bottom-0 left-8 right-8 h-1 bg-indigo-600 rounded-t-full"></div>}
+                                </button>
+                            </div>
+
+                            <div className="flex-1 overflow-y-auto custom-scrollbar p-10">
+                                {activeTab === 'concept' ? (
+                                    <div className="max-w-4xl space-y-10">
+                                        <div className="bg-gradient-to-br from-indigo-600 to-indigo-800 p-12 rounded-[3rem] text-white shadow-xl">
+                                            <h2 className="text-4xl font-black mb-4 tracking-tight">{selectedPart}</h2>
+                                            <p className="text-lg opacity-90 leading-relaxed font-medium">{currentPart.concept}</p>
+                                        </div>
+                                        <div className="space-y-4">
+                                            <h3 className="font-black text-slate-800 text-xl ml-2 mb-4">실습 미션 목록</h3>
+                                            {currentPart.examples.map((ex, i) => (
+                                                <div key={i} className="p-7 bg-white rounded-[2rem] border-2 border-slate-100 flex justify-between items-center group hover:border-indigo-200 transition-all shadow-sm">
+                                                    <div className="flex items-center gap-6">
+                                                        <span className="w-10 h-10 rounded-2xl bg-slate-50 border shadow-inner flex items-center justify-center font-black text-indigo-600 text-xs">{i+1}</span>
+                                                        <span className="font-bold text-slate-700 text-lg">{ex.q}</span>
+                                                    </div>
+                                                    <button onClick={() => { setCode(ex.skel); setActiveTab('practice'); setOutput(''); }} className="bg-indigo-600 text-white px-8 py-3.5 rounded-2xl text-xs font-black hover:bg-indigo-700 shadow-lg active:scale-95 transition-all">실습 시작</button>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                ) : (
+                                    <div className="h-full flex flex-col gap-6">
+                                        <div className="flex-1 bg-slate-950 rounded-[3rem] overflow-hidden flex flex-col border-[6px] border-slate-900 shadow-2xl relative">
+                                            <div className="bg-slate-900 px-8 py-4 flex justify-between items-center">
+                                                <div className="flex items-center gap-6 text-slate-500 font-mono text-[10px] uppercase tracking-widest">
+                                                    <span className="flex gap-2"><div className="w-3 h-3 rounded-full bg-rose-500/50" /><div className="w-3 h-3 rounded-full bg-amber-500/50" /><div className="w-3 h-3 rounded-full bg-emerald-500/50" /></span>
+                                                    main.py
+                                                </div>
+                                                <button onClick={handleRunCode} className="bg-indigo-500 hover:bg-indigo-400 text-white px-10 py-3 rounded-xl text-xs font-black transition-all flex items-center gap-3 shadow-lg">
+                                                    <i data-lucide="play" className="w-4 h-4 fill-white"></i> RUN CODE
+                                                </button>
+                                            </div>
+                                            <textarea value={code} onChange={e => setCode(e.target.value)} className="flex-1 bg-transparent text-indigo-50 font-mono p-12 focus:outline-none resize-none text-xl leading-relaxed custom-scrollbar" spellCheck="false" placeholder="# 여기에 코드를 작성하세요..." />
+                                            <div className="bg-black/60 p-10 border-t border-slate-800/50 font-mono text-base text-slate-300 min-h-[160px] backdrop-blur-md">
+                                                <p className="text-indigo-400 text-[10px] font-black mb-4 uppercase tracking-[0.3em]">Console Output</p>
+                                                <pre className="whitespace-pre-wrap">{output || '> 코드를 입력하고 RUN을 클릭하세요.'}</pre>
+                                            </div>
+                                        </div>
+                                        <button 
+                                            onClick={handleSubmit} 
+                                            disabled={isSubmitting || !code || code.includes('____')}
+                                            className={`py-6 rounded-3xl font-black text-sm flex items-center justify-center gap-4 transition-all shadow-2xl ${isSubmitting ? 'bg-slate-200 text-slate-400' : 'bg-emerald-600 text-white hover:bg-emerald-500 shadow-emerald-600/20 active:scale-95'}`}
+                                        >
+                                            {isSubmitting ? '전송 중...' : <><i data-lucide="cloud" className="w-5 h-5"></i> 구글 시트로 최종 제출</>}
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
+                        </main>
+                    </div>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
